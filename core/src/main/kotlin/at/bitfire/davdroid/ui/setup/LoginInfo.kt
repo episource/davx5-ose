@@ -18,5 +18,8 @@ data class LoginInfo(
     val suggestedGroupMethod: GroupMethod = GroupMethod.GROUP_VCARDS,
 
     /** The URL that was used for fetching the configuration, if any */
-    val preconfigurationUrl: String? = null
+    val preconfigurationUrl: String? = null,
+
+    /** whether to look for principals/home sets beyond the user-given URL */
+    val discoveryEnabled: Boolean = true
 )

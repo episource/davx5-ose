@@ -33,13 +33,14 @@ class UrlLoginViewModel @AssistedInject constructor(
         val username: String = "",
         val password: TextFieldState = TextFieldState()
     ) {
+        val urlWithoutPrefix = url.trim().trimStart('!')
 
-        val urlWithPrefix =
-            if (url.startsWith("http://") || url.startsWith("https://"))
-                url
+        val urlWithScheme =
+            if (urlWithoutPrefix.startsWith("http://") || urlWithoutPrefix.startsWith("https://"))
+                urlWithoutPrefix
             else
-                "https://$url"
-        val uri = urlWithPrefix.trim().toURIorNull()
+                "https://$urlWithoutPrefix"
+        val uri = urlWithScheme.toURIorNull()
 
         val canContinue     // we have to use get() because password is not immutable
             get() = uri != null && username.isNotEmpty() && password.text.toString().isNotEmpty()
@@ -50,7 +51,8 @@ class UrlLoginViewModel @AssistedInject constructor(
                 credentials = Credentials(
                     username = username.trimToNull(),
                     password = password.text.toString().trimToNull()?.toSensitiveString()
-                )
+                ),
+                discoveryEnabled = !url.trim().startsWith("!")
             )
 
     }

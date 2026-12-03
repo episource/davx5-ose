@@ -1,3 +1,9 @@
+# About
+This is a modified variant of [DAVx⁵](https://github.com/bitfireAT/davx5-ose), with support to disable discovery for
+selected urls by prepending `!` to the URL. This can be useful to provide access to a specific resource only, without
+ability to enable other resources without re-entering credentials.
+
+
 [![Follow @davx5app@fosstodon.org](https://img.shields.io/mastodon/follow/109598783742737223?domain=https%3A%2F%2Ffosstodon.org&style=flat-square)](https://fosstodon.org/@davx5app)
 [![Website](https://img.shields.io/website?style=flat-square&up_color=%237cb342&url=https%3A%2F%2Fwww.davx5.com)](https://www.davx5.com/)
 [![License](https://img.shields.io/github/license/bitfireAT/davx5-ose?style=flat-square)](https://github.com/bitfireAT/davx5-ose/blob/main/LICENSE)

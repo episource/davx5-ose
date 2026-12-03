@@ -53,18 +53,20 @@ import javax.annotation.WillNotClose
  * @param credentials    optional login credentials (username/password, client certificate, OAuth state)
  * @param httpClient     Ktor HttpClient configured with authentication; caller owns and closes it
  * @param log            logger for service detection; caller should also pass it to the HTTP client builder
+ * @param discoveryEnabled  `false` to only inspect the user-given URL; no principal/home set discovery beyond it
  */
 class DavResourceFinder @AssistedInject constructor(
     @Assisted private val baseURI: URI,
     @Assisted private val credentials: Credentials? = null,
     @Assisted @WillNotClose private val httpClient: HttpClient,
     @Assisted private val log: Logger,
+    @Assisted private val discoveryEnabled: Boolean = true,
     private val dnsRecordResolver: DnsRecordResolver
 ) {
 
     @AssistedFactory
     interface Factory {
-        fun create(baseURI: URI, credentials: Credentials?, httpClient: HttpClient, log: Logger): DavResourceFinder
+        fun create(baseURI: URI, credentials: Credentials?, httpClient: HttpClient, log: Logger, discoveryEnabled: Boolean = true): DavResourceFinder
     }
 
     enum class Service(val wellKnownName: String) {
@@ -140,7 +142,7 @@ class DavResourceFinder @AssistedInject constructor(
                 checkBaseURL(baseURL, service, config)
 
                 // If principal was not found already, try well known URI
-                if (config.principal == null)
+                if (discoveryEnabled && config.principal == null)
                     try {
                         config.principal = getCurrentUserPrincipal(
                             baseURL.resolve("/.well-known/${service.wellKnownName}")!!,
@@ -160,7 +162,7 @@ class DavResourceFinder @AssistedInject constructor(
         }
 
         // Second try: If user-given URL didn't reveal a principal, search for it (SERVICE DISCOVERY)
-        if (config.principal == null)
+        if (discoveryEnabled && config.principal == null)
             discoveryFQDN?.let { fqdn ->
                 log.info("No principal found at user-given URL, trying to discover for domain $fqdn")
                 try {
@@ -203,29 +205,31 @@ class DavResourceFinder @AssistedInject constructor(
         try {
             when (service) {
                 Service.CARDDAV -> {
-                    davBaseURL.propfind(
-                        0,
+                    val properties = mutableListOf(
                         WebDAV.ResourceType, WebDAV.DisplayName,
-                        WebDAV.CurrentUserPrincipal,
-                        CardDAV.AddressbookHomeSet,
                         CardDAV.AddressbookDescription
-                    ).responses().collect { response ->
+                    )
+                    if (discoveryEnabled)
+                        properties += listOf(WebDAV.CurrentUserPrincipal, CardDAV.AddressbookHomeSet)
+
+                    davBaseURL.propfind(0, *properties.toTypedArray()).responses().collect { response ->
                         scanResponse(CardDAV.Addressbook, response, config)
                     }
                 }
                 Service.CALDAV -> {
-                    davBaseURL.propfind(
-                        0,
+                    val properties = mutableListOf(
                         WebDAV.ResourceType,
                         WebDAV.DisplayName,
-                        WebDAV.CurrentUserPrincipal,
                         WebDAV.CurrentUserPrivilegeSet,
-                        CalDAV.CalendarHomeSet,
                         CalDAV.SupportedCalendarComponentSet,
                         CalDAV.CalendarColor,
                         CalDAV.CalendarDescription,
                         CalDAV.CalendarTimezone
-                    ).responses().collect { response ->
+                    )
+                    if (discoveryEnabled)
+                        properties += listOf(WebDAV.CurrentUserPrincipal, CalDAV.CalendarHomeSet)
+
+                    davBaseURL.propfind(0, *properties.toTypedArray()).responses().collect { response ->
                         scanResponse(CalDAV.Calendar, response, config)
                     }
                 }

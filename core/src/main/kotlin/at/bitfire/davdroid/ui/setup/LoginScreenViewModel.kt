@@ -284,7 +284,8 @@ class LoginScreenViewModel @AssistedInject constructor(
                         baseUri,
                         credentials,
                         httpClient,
-                        log = fileLoggerContext.logger  // log resource detection to logFile
+                        log = fileLoggerContext.logger,  // log resource detection to logFile
+                        discoveryEnabled = loginInfo.discoveryEnabled
                     )
 
                     // run the actual service detection
